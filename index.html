@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Senarai Guru Hari Ini</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body {
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #6dd5fa, #ffffff);
+    text-align: center;
+    color: #333;
+    padding: 40px;
+    animation: fadeIn 1s ease;
+  }
+  h1 {
+    font-size: 2em;
+    color: #0078d7;
+    margin-bottom: 20px;
+  }
+  #teachers {
+    display: inline-block;
+    background: #fff;
+    border-radius: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    padding: 20px 30px;
+    text-align: left;
+    animation: slideUp 0.8s ease;
+  }
+  li {
+    font-size: 1.2em;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+  }
+  li:last-child {
+    border-bottom: none;
+  }
+  @keyframes fadeIn {
+    from {opacity: 0;} to {opacity: 1;}
+  }
+  @keyframes slideUp {
+    from {transform: translateY(20px); opacity: 0;}
+    to {transform: translateY(0); opacity: 1;}
+  }
+</style>
+</head>
+<body>
+<h1>Senarai Guru Hari Ini</h1>
+<div id="teachers">Memuatkan data...</div>
+
+<script>
+const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRgjGiwz_YAGf5XkE77TTP5BydKRO_Dp1I95wRFkUGS4M36kX1hpQWotXy5NHi7yg5HkWDpUDufZK2p/pub?output=csv";
+
+async function loadData() {
+  try {
+    const response = await fetch(sheetURL);
+    const csvText = await response.text();
+    const rows = csvText.trim().split("\n").map(r => r.split(","));
+    rows.shift(); // remove header (Row 1)
+
+    const today = new Date();
+    const todayStr = today.toLocaleDateString("en-US");
+
+    const teachersToday = new Set();
+
+    for (const row of rows) {
+      if (row.length < 2) continue;
+      const timestamp = row[0].trim();
+      const teacher = row[1].trim();
+      if (!teacher) continue;
+
+      const datePart = timestamp.split(" ")[0];
+      const d = new Date(datePart);
+      const dateStr = d.toLocaleDateString("en-US");
+
+      if (dateStr === todayStr) {
+        teachersToday.add(teacher);
+      }
+    }
+
+    const container = document.getElementById("teachers");
+    if (teachersToday.size > 0) {
+      container.innerHTML = `<ul>${[...teachersToday].map(t => `<li>${t}</li>`).join("")}</ul>`;
+    } else {
+      container.textContent = "Tiada guru direkodkan hari ini.";
+    }
+  } catch (err) {
+    document.getElementById("teachers").textContent = "Gagal memuatkan data.";
+    console.error(err);
+  }
+}
+
+loadData();
+</script>
+</body>
+</html>
